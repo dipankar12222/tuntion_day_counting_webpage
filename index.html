@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tuition Tracker with Firebase</title>
+    <style>
+        :root {
+            --app-bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --primary: #6366f1;
+            --primary-light: #e0e7ff;
+            --success: #10b981;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --danger: #ef4444;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--app-bg);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* Screen States */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Auth Layout */
+        .auth-container {
+            padding: 40px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .auth-header h2 {
+            font-size: 28px;
+            color: var(--primary);
+            font-weight: 800;
+        }
+
+        .auth-header p {
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            background: #f9fafb;
+        }
+
+        .auth-input:focus {
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        .auth-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .switch-auth-mode {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .switch-auth-mode span {
+            color: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Main Tracker App layout */
+        .app-header {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: white;
+            padding: 20px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .month-selector {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            gap: 12px;
+            user-select: none;
+        }
+
+        .month-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .month-display {
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .app-content {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 80px;
+        }
+
+        /* Student Cards */
+        .student-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .student-badge {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .delete-icon-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 16px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+        .weekday-header-row {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .weekday-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .day-node {
+            aspect-ratio: 1;
+            background: #f9fafb;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .day-node.empty {
+            background: transparent;
+            border: none;
+            pointer-events: none;
+        }
+
+        .day-node.active {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .bottom-bar {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: var(--card-bg);
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+        }
+
+        .app-input {
+            flex: 1;
+            background: #f3f4f6;
+            border: 1px solid transparent;
+            padding: 14px;
+            border-radius: 12px;
+            outline: none;
+        }
+
+        .app-fab {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="authScreen" class="screen active">
+            <div class="auth-container">
+                <div class="auth-header">
+                    <h2 id="authTitle">Welcome Back</h2>
+                    <p id="authSubtitle">Sign in to track your tuition calendar</p>
+                </div>
+                
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="authEmail" class="auth-input" placeholder="name@example.com">
+                </div>
+                
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="authPassword" class="auth-input" placeholder="••••••••">
+                </div>
+
+                <button id="authSubmitBtn" class="auth-btn" onclick="handleAuthSubmit()">Log In</button>
+                
+                <div class="switch-auth-mode">
+                    <span id="authToggleMessage">Don't have an account? </span>
+                    <span id="authToggleLink" onclick="toggleAuthMode()">Sign Up</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="mainAppScreen" class="screen">
+            <div class="app-header">
+                <div class="header-top">
+                    <button class="logout-btn" onclick="logoutUser()">Logout</button>
+                    <div class="month-selector">
+                        <button class="month-btn" onclick="changeMonth(-1)">&lt;</button>
+                        <div class="month-display" id="currentMonthYear">Loading...</div>
+                        <button class="month-btn" onclick="changeMonth(1)">&gt;</button>
+                    </div>
+                </div>
+                
+                <div class="stats-dashboard">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Days This Month</div>
+                        <div class="stat-value" id="globalTotalDays">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Active Students</div>
+                        <div class="stat-value" id="globalTotalStudents">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="app-content" id="appContent"></div>
+
+            <div class="bottom-bar">
+                <input type="text" id="studentInput" class="app-input" placeholder="Add new student...">
+                <button onclick="addStudent()" class="app-fab">Add</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        // Integrated with your custom project credentials
+        const firebaseConfig = {
+            apiKey: "AIzaSyD_jrqoja0xAgwFMs6dqndoTyqRWnxcSCU",
+            authDomain: "edumart-c1dda.firebaseapp.com",
+            projectId: "edumart-c1dda",
+            storageBucket: "edumart-c1dda.firebasestorage.app",
+            messagingSenderId: "223485182110",
+            appId: "1:223485182110:web:409e49b70c017331743b8f"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // App States
+        let currentUser = null;
+        let isSignUpMode = false;
+        let currentDate = new Date();
+        let students = [];
+
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        // Firebase Auth State Observer
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                showScreen("mainAppScreen");
+                // Keeps records securely isolated under each separate User Unique ID
+                students = JSON.parse(localStorage.getItem(`tuition_${user.uid}`)) || [];
+                renderApp();
+            } else {
+                currentUser = null;
+                showScreen("authScreen");
+            }
+        });
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        window.toggleAuthMode = function() {
+            isSignUpMode = !isSignUpMode;
+            document.getElementById("authTitle").innerText = isSignUpMode ? "Create Account" : "Welcome Back";
+            document.getElementById("authSubtitle").innerText = isSignUpMode ? "Sign up to start tracking records" : "Sign in to track your tuition calendar";
+            document.getElementById("authSubmitBtn").innerText = isSignUpMode ? "Register Now" : "Log In";
+            document.getElementById("authToggleMessage").innerText = isSignUpMode ? "Already have an account? " : "Don't have an account? ";
+            document.getElementById("authToggleLink").innerText = isSignUpMode ? "Log In" : "Sign Up";
+        }
+
+        window.handleAuthSubmit = function() {
+            const email = document.getElementById("authEmail").value.trim();
+            const password = document.getElementById("authPassword").value;
+
+            if (!email || !password) {
+                alert("Please complete all fields.");
+                return;
+            }
+
+            if (isSignUpMode) {
+                createUserWithEmailAndPassword(auth, email, password)
+                    .catch(error => alert(error.message));
+            } else {
+                signInWithEmailAndPassword(auth, email, password)
+                    .catch(error => alert(error.message));
+            }
+        }
+
+        window.logoutUser = function() {
+            signOut(auth).catch(error => alert(error.message));
+        }
+
+        function saveToStorage() {
+            if (currentUser) {
+                localStorage.setItem(`tuition_${currentUser.uid}`, JSON.stringify(students));
+            }
+        }
+
+        window.addStudent = function() {
+            const input = document.getElementById('studentInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            students.push({
+                id: 'std_' + Date.now(),
+                name: name,
+                history: {}
+            });
+            saveToStorage();
+            renderApp();
+            input.value = '';
+        }
+
+        window.toggleDay = function(studentId, dayNum) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            const key = `${currentDate.getFullYear()}_${currentDate.getMonth()}`;
+            if (!student.history[key]) student.history[key] = [];
+
+            const index = student.history[key].indexOf(dayNum);
+            if (index > -1) {
+                student.history[key].splice(index, 1);
+            } else {
+                student.history[key].push(dayNum);
+            }
+            saveToStorage();
+            renderApp();
+        }
+
+        window.deleteStudent = function(studentId) {
+            if (confirm("Delete this student profile entirely?")) {
+                students = students.filter(s => s.id !== studentId);
+                saveToStorage();
+                renderApp();
+            }
+        }
+
+        window.changeMonth = function(direction) {
+            currentDate.setMonth(currentDate.getMonth() + direction);
+            renderApp();
+        }
+
+        function renderApp() {
+            const content = document.getElementById('appContent');
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth();
+            const currentMonthKey = `${currentYear}_${currentMonth}`;
+
+            document.getElementById('currentMonthYear').innerText = `${monthNames[currentMonth]} ${currentYear}`;
+
+            let accumulatedDays = 0;
+            students.forEach(s => { if (s.history[currentMonthKey]) accumulatedDays += s.history[currentMonthKey].length; });
+            
+            document.getElementById('globalTotalDays').innerText = accumulatedDays;
+            document.getElementById('globalTotalStudents').innerText = students.length;
+
+            if (students.length === 0) {
+                content.innerHTML = `<div class="empty-state"><p>No active classes. Enter a student name to start!</p></div>`;
+                return;
+            }
+
+            content.innerHTML = '';
+            const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+            const totalDaysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            students.forEach(student => {
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                const completedDaysArray = student.history[currentMonthKey] || [];
+
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div>
+                            <strong>${student.name}</strong>
+                            <div style="font-size:11px; color:var(--text-muted)">Completed Sessions</div>
+                        </div>
+                        <div>
+                            <span class="student-badge">${completedDaysArray.length} Days</span>
+                            <button class="delete-icon-btn" onclick="deleteStudent('${student.id}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+
+                const labelRow = document.createElement('div');
+                labelRow.className = 'weekday-header-row';
+                weekdayNames.forEach(d => labelRow.innerHTML += `<div class="weekday-label">${d}</div>`);
+                card.appendChild(labelRow);
+
+                const grid = document.createElement('div');
+                grid.className = 'days-grid';
+
+                for (let e = 0; e < firstDayIndex; e++) {
+                    grid.innerHTML += `<div class="day-node empty"></div>`;
+                }
+
+                for (let i = 1; i <= totalDaysInMonth; i++) {
+                    const isActive = completedDaysArray.includes(i);
+                    const dayNode = document.createElement('div');
+                    dayNode.className = `day-node ${isActive ? 'active' : ''}`;
+                    dayNode.innerText = i;
+                    dayNode.onclick = () => toggleDay(student.id, i);
+                    grid.appendChild(dayNode);
+                }
+
+                card.appendChild(grid);
+                content.appendChild(card);
+            });
+        }
+        
+        // Listen for enter key on input field
+        document.getElementById('studentInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addStudent();
+            }
+        });
+    </script>
+</body>
+</html>
